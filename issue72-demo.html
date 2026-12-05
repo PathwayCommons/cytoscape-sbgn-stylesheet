@@ -1,0 +1,61 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Issue 72: multiple auxiliary items</title>
+  <style>
+    html, body, #cy {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+    }
+
+    body {
+      font-family: Arial, sans-serif;
+    }
+
+    #cy {
+      position: absolute;
+      top: 0;
+      left: 0;
+    }
+  </style>
+  <script src="https://unpkg.com/cytoscape/dist/cytoscape.min.js"></script>
+</head>
+<body>
+  <div id="cy"></div>
+  <script src="build/bundle.js"></script>
+  <script>
+    var cy = cytoscape({
+      container: document.getElementById('cy'),
+      elements: [
+        { data: {
+          id: 'protein-a', class: 'macromolecule', label: 'Protein A', clonemarker: false,
+          stateVariables: [
+            { state: { variable: 'activity', value: 'active' } },
+            { state: { variable: 'location', value: 'nucleus' } }
+          ],
+          unitsOfInformation: [
+            { label: { text: 'kind: receptor' } },
+            { label: { text: 'label: Protein A' } }
+          ]
+        }, position: { x: 240, y: 220 } },
+        { data: {
+          id: 'protein-b', class: 'complex', label: 'Protein B complex', clonemarker: false,
+          stateVariables: [
+            { state: { variable: 'phosphorylation', value: 'yes' } },
+            { state: { variable: 'conformation', value: 'open' } }
+          ],
+          unitsOfInformation: [
+            { label: { text: 'kind: complex' } },
+            { label: { text: 'label: Protein B' } }
+          ]
+        }, position: { x: 620, y: 220 } }
+      ],
+      layout: { name: 'preset' },
+      style: window.cytoscapeSbgnStylesheet(cytoscape)
+    });
+  </script>
+</body>
+</html>

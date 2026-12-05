@@ -1,4 +1,29 @@
 const sbgnData = require('./util/sbgn.js');
+const textWidth = require('text-width');
+
+const labelWidth = (label, size) => {
+  const measured = textWidth(label, { family: 'Helvetica Neue, Helvetica, sans-serif', size: size });
+  return measured || label.length * size * 0.6;
+};
+
+const auxiliaryWidth = (node) => {
+  const uInfos = sbgnData.getUnitInfos(node);
+  const sVars = sbgnData.getStateVars(node);
+  if (uInfos.length + sVars.length < 2) return 0;
+
+  const labels = uInfos.map(item => item.label.text)
+  .concat(sVars.map(sbgnData.stateVarLabel))
+  .concat(sbgnData.sbgnLabel(node) || '');
+  return labels.reduce((max, label) => Math.max(max, labelWidth(label, 20) + 16), 60);
+};
+
+const auxiliaryHeight = (node) => {
+  const count = sbgnData.getUnitInfos(node).length + sbgnData.getStateVars(node).length;
+  const isComplex = sbgnData.sbgnClass(node).startsWith('complex');
+  const rowHeight = isComplex ? 26 : 23;
+  const cloneHeight = sbgnData.hasClonemarker(node) ? (isComplex ? 20 : 17) : 0;
+  return count > 1 ? count * rowHeight + 30 + cloneHeight : 0;
+};
 
 const sbgnStyle = new Map()
 .set('unspecified entity', {w: 32, h: 32, shape: 'ellipse'})
@@ -81,11 +106,11 @@ const elementStyle = {
   },
 
   width (node) {
-    return this.dimensions(node).w;
+    return Math.max(this.dimensions(node).w, auxiliaryWidth(node));
   },
 
   height (node) {
-    return this.dimensions(node).h;
+    return Math.max(this.dimensions(node).h, auxiliaryHeight(node));
   }
 };
 

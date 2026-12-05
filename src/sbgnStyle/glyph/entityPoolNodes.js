@@ -8,10 +8,82 @@ const hasClonemarker = require('../util/sbgn').hasClonemarker;
 
 const element = require('../element');
 
+const hasMultipleAuxItems = (node) => {
+  return getUnitInfos(node).length + getStateVars(node).length > 1;
+};
+
+const auxiliaryImages = (node, itemW, itemH, fontSize=10, borderWidth=2) => {
+  const uInfos = getUnitInfos(node);
+  const sVars = getStateVars(node);
+  const backgrounds = [];
+  const rowGap = 6;
+  const rowStep = itemH + rowGap;
+  const rowCount = uInfos.length + sVars.length;
+  const rowWidths = uInfos.map(item => auxiliaryItems.unitOfInformationWidth(item, fontSize, 18))
+  .concat(sVars.map(item => auxiliaryItems.stateVariableWidth(item, fontSize, 24)));
+  const rowWidth = rowWidths.reduce((max, width) => Math.max(max, width), itemW);
+  const width = Math.max(rowWidth, element.width(node));
+  const height = element.height(node);
+  const cloneHeight = hasClonemarker(node) ? itemH : 0;
+  const rowsHeight = height - cloneHeight;
+  const topRows = Math.ceil(rowCount / 2);
+  const bottomRows = rowCount - topRows;
+  const rowY = (index) => {
+    if (index < topRows) return index * rowStep;
+    return rowsHeight - bottomRows * rowStep + (index - topRows) * rowStep;
+  };
+  let row = 0;
+  const addItem = (svg) => {
+    backgrounds.push({
+      image: svgStr(svg, width, itemH),
+      width: 'auto',
+      x: '50%',
+      y: `${rowY(row)}px`,
+      fit: 'none'
+    });
+    row++;
+  };
+
+  uInfos.forEach(uInfo => {
+    const boxWidth = auxiliaryItems.unitOfInformationWidth(uInfo, fontSize, 18);
+    const x = (width - boxWidth) / 2;
+    const svg = auxiliaryItems.multiImgUnitOfInformation(x, 0, itemW, itemH, uInfo, borderWidth, fontSize, 18);
+    addItem(svg);
+  });
+  sVars.forEach(stateVar => {
+    const boxWidth = auxiliaryItems.stateVariableWidth(stateVar, fontSize, 24);
+    const x = (width - boxWidth) / 2;
+    const svg = auxiliaryItems.multiImgStateVar(x, 0, itemW, itemH, stateVar, borderWidth, fontSize, 24);
+    addItem(svg);
+  });
+
+  if (hasClonemarker(node)) {
+    const cloneSvg = svgStr(auxiliaryItems.multiImgCloneMarker(0, 2, width, itemH - 3), width, itemH);
+    backgrounds.push({ image: cloneSvg, width: 'auto', x: '0%', y: `${rowsHeight}px`, fit: 'none' });
+  }
+
+  return backgrounds;
+};
+
+const auxiliaryStyle = (node, itemW, itemH, fontSize=10, borderWidth=2) => {
+  const backgrounds = auxiliaryImages(node, itemW, itemH, fontSize, borderWidth);
+  return {
+    bgImage: backgrounds.map(background => background.image),
+    bgWidth: backgrounds.map(background => background.width),
+    bgPosX: backgrounds.map(background => background.x),
+    bgPosY: backgrounds.map(background => background.y),
+    bgFit: backgrounds.map(background => background.fit),
+    bgClip: 'node',
+    padding: '8px',
+    borderWidth: 2
+  };
+};
+
 
 const entityPoolNodes = {
 
   unspecifiedEntity (node) {
+    if (hasMultipleAuxItems(node)) return auxiliaryStyle(node, 100, 17);
     const auxItemWidth = 100;
     const auxItemHeight = 20;
     const borderWidth = 2;
@@ -49,10 +121,10 @@ const entityPoolNodes = {
     );
     return {
       bgImage: [bottomLine, topLine, cloneMarkerSvg, uInfoSvg, sVarSvg],
-      bgWidth: ['100%', '100%', '100%'],
+      bgWidth: ['100%', '100%', '100%', 'auto', 'auto'],
       bgPosX: ['0%', '0%', '0%', '20px', '40px'],
       bgPosY: ['52px', '8px', '32px', '44px', '0%'],
-      bgFit: ['cover', 'cover', 'none', 'none'],
+      bgFit: ['cover', 'cover', 'none', 'none', 'none'],
       bgClip: 'node',
       padding: '8px',
       borderWidth: 2
@@ -61,6 +133,7 @@ const entityPoolNodes = {
   },
 
   simpleChemical (node) {
+    if (hasMultipleAuxItems(node)) return auxiliaryStyle(node, 100, 17);
     const auxItemWidth = 100;
     const auxItemHeight = 20;
     const borderWidth = 2;
@@ -93,7 +166,7 @@ const entityPoolNodes = {
 
     return {
       bgImage: [bottomLine, topLine, cloneMarkerSvg, uInfoSvg],
-      bgWidth: ['100%', '100%', '100%'],
+      bgWidth: ['100%', '100%', '100%', 'auto'],
       bgPosX: ['0%', '0%', '0%', '12px'],
       bgPosY: ['52px', '8px', '48px', '0px'],
       bgFit: ['cover', 'cover', 'none', 'none'],
@@ -104,6 +177,7 @@ const entityPoolNodes = {
   },
 
   macromolecule(node) {
+    if (hasMultipleAuxItems(node)) return auxiliaryStyle(node, 100, 17);
     const auxItemWidth = 100;
     const auxItemHeight = 20;
     const borderWidth = 2;
@@ -142,16 +216,17 @@ const entityPoolNodes = {
 
     return {
       bgImage: [bottomLine, topLine, cloneMarkerSvg, uInfoSvg, sVarSvg],
-      bgWidth: ['100%', '100%', '100%'],
+      bgWidth: ['100%', '100%', '100%', 'auto', 'auto'],
       bgPosX: ['0%', '0%', '0%', '20px', '40px'],
       bgPosY: ['52px', '8px', '52px', '44px', '0%'],
-      bgFit: ['cover', 'cover', 'none', 'none'],
+      bgFit: ['cover', 'cover', 'none', 'none', 'none'],
       bgClip: 'node',
       padding: '8px',
       borderWidth: 2
     };  },
 
   nucleicAcidFeature (node) {
+    if (hasMultipleAuxItems(node)) return auxiliaryStyle(node, 100, 17);
     const auxItemWidth = 100;
     const auxItemHeight = 20;
     const borderWidth = 2;
@@ -190,10 +265,10 @@ const entityPoolNodes = {
 
     return {
       bgImage: [bottomLine, topLine, cloneMarkerSvg, uInfoSvg, sVarSvg],
-      bgWidth: ['100%', '100%', '100%'],
+      bgWidth: ['100%', '100%', '100%', 'auto', 'auto'],
       bgPosX: ['0%', '0%', '0%', '20px', '40px'],
       bgPosY: ['52px', '8px', '52px', '44px', '0%'],
-      bgFit: ['cover', 'cover', 'none', 'none'],
+      bgFit: ['cover', 'cover', 'none', 'none', 'none'],
       bgClip: 'node',
       padding: '8px',
       borderWidth: 2
@@ -201,6 +276,7 @@ const entityPoolNodes = {
   },
 
   complex (node) {
+    if (hasMultipleAuxItems(node)) return auxiliaryStyle(node, 60, 20, 14, 3);
     const itemW = 60;
     const itemH = 24;
     const uInfos = getUnitInfos(node);
@@ -208,7 +284,6 @@ const entityPoolNodes = {
 
     const images = [];
     const bgWidth = [];
-    const bgHeight = [];
     const bgPosX = [];
     const bgPosY = [];
     const bgFit = [];
@@ -248,6 +323,7 @@ const entityPoolNodes = {
     if (uInfos.length > 0) {
       const uInfoSvg = svgStr(auxiliaryItems.multiImgUnitOfInformation(2, 0, itemW - 5, itemH - 3, uInfos[0]), itemW, itemH);
       images.push(uInfoSvg);
+      bgWidth.push('auto');
       bgPosX.push('25%');
       bgPosY.push('0%');
       bgFit.push('none');
@@ -256,6 +332,7 @@ const entityPoolNodes = {
     if (sVars.length > 0) {
       const sVarSvg = svgStr(auxiliaryItems.multiImgStateVar(2, 0, itemW - 5, itemH - 3, sVars[0]), itemW, itemH);
       images.push(sVarSvg);
+      bgWidth.push('auto');
       bgPosX.push('88%');
       bgPosY.push('0%');
       bgFit.push('none');
@@ -299,6 +376,7 @@ const entityPoolNodes = {
   },
 
   perturbingAgent (node) {
+    if (hasMultipleAuxItems(node)) return auxiliaryStyle(node, 100, 17);
     const auxItemWidth = 100;
     const auxItemHeight = 20;
     const borderWidth = 2;
@@ -331,7 +409,7 @@ const entityPoolNodes = {
 
     return {
       bgImage: [bottomLine, topLine, cloneMarkerSvg, uInfoSvg],
-      bgWidth: ['100%', '100%', '100%'],
+      bgWidth: ['100%', '100%', '100%', 'auto'],
       bgPosX: ['0%', '0%', '0%', '20px'],
       bgPosY: ['56px', '8px', '56px', '0%'],
       bgFit: ['cover', 'cover', 'none', 'none'],
